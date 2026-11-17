@@ -528,7 +528,7 @@ body{
 <script>
 // ============================================================
 // FORMATAÇÃO DE HORÁRIO PARA FALA NATURAL (SpeechSynthesis)
-// Converte "13:00" → "uma hora da tarde", "13:40" → "uma e quarenta da tarde"
+// Converte "13:00" → "treze horas", "13:40" → "treze e quarenta" (24h)
 // Evita que o motor de voz leia "das 13:00" como "Zuma hora" etc.
 // ============================================================
 function formatarMinFalado(m){
@@ -541,20 +541,15 @@ function formatarHorarioFalado(hhmm){
   var p=(hhmm||'').split(':');
   var h=parseInt(p[0])||0;
   var m=parseInt(p[1])||0;
-  var periodo = h>=12 ? 'da tarde' : 'da manhã';
-  var h12 = h>12 ? h-12 : (h===0 ? 12 : h);
-  // Nomes por extenso (índice = hora 12h)
-  var nomes=['','uma','duas','três','quatro','cinco','seis',
-             'sete','oito','nove','dez','onze','doze'];
-  var hora = nomes[h12] || String(h12);
-  if(h12===1){
-    // feminino: "uma hora" / "uma e quarenta"
-    if(m===0) return 'uma hora '+periodo;
-    return 'uma e '+formatarMinFalado(m)+' '+periodo;
-  } else {
-    if(m===0) return hora+' horas '+periodo;
-    return hora+' e '+formatarMinFalado(m)+' '+periodo;
-  }
+  // Formato 24h por extenso: 13:00 → "treze horas", 13:40 → "treze e quarenta"
+  // (nunca "uma hora": "pacientes das treze horas")
+  var nomes=['zero','uma','duas','três','quatro','cinco','seis','sete','oito',
+             'nove','dez','onze','doze','treze','quatorze','quinze','dezesseis',
+             'dezessete','dezoito','dezenove','vinte','vinte e uma','vinte e duas',
+             'vinte e três'];
+  var hora = nomes[h] || String(h);
+  if(m===0) return hora+((h===1)?' hora':' horas');
+  return hora+' e '+formatarMinFalado(m);
 }
 
 // ============================================================
@@ -1255,7 +1250,7 @@ var CFG = {
     grupos:{
       manha:['07:00','07:40','08:20','09:00','09:40','10:20'],
       tarde:{ '135':['13:00','13:40','14:20','15:00','15:40','16:20','17:00'],
-              '24':['15:00','15:40','16:20','17:00'] }
+              '24':['13:00','13:40','14:20','15:00','15:40','16:20','17:00'] }
     }
   },
   G2:{
@@ -1266,7 +1261,7 @@ var CFG = {
     },
     grupos:{
       manha:['07:20','08:00','08:40','09:20','10:00','10:40'],
-      tarde:['13:00','13:40','14:20','15:00','15:40','16:20']
+      tarde:['13:00','13:40','14:20','15:00','15:40','16:20','17:00']
     }
   },
   G3:{
@@ -1370,8 +1365,8 @@ function mostrarChamadaOverlay(data){
   }
 
   // ── Texto FALADO — horário natural em português para SpeechSynthesis ─
-  // Ex: "13:00" → "uma hora da tarde" | "13:40" → "uma e quarenta da tarde"
-  // Evita leitura estranha como "Zuma hora" / "treze horas" pelo sintetizador.
+  // Ex: "13:00" → "treze horas" | "13:40" → "treze e quarenta" (24h)
+  // Evita leitura estranha como "Zuma hora" / "das uma hora" pelo sintetizador.
   var textoFalado;
   if(data.profissional && data.horario && data.ginasio){
     textoFalado = 'Pacientes das '+formatarHorarioFalado(data.horario)+' da '+
